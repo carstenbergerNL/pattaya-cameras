@@ -1,0 +1,8 @@
+services:
+  pattaya-cameras:
+    build: .
+    image: pattaya-cameras:latest
+    container_name: pattaya-cameras
+    restart: unless-stopped
+    ports:
+      - "8080:80"
