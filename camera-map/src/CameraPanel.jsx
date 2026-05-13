@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import CameraStream from './CameraStream'
 import CameraList from './CameraList'
 import camerasData from './cameras.json'
@@ -8,6 +8,15 @@ const FAV_KEY   = 'pattaya-cam-favorites'
 
 function loadNotes()     { try { return JSON.parse(localStorage.getItem(NOTES_KEY)) || {}         } catch { return {}       } }
 function loadFavorites() { try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY)) || [])  } catch { return new Set() } }
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371
+  const dLat = (lat2 - lat1) * Math.PI / 180
+  const dLng = (lng2 - lng1) * Math.PI / 180
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2
+  return R * 2 * Math.asin(Math.sqrt(a))
+}
 
 export default function CameraPanel({ camera, cameras, onSelect, onClose }) {
   const [tab,       setTab]       = useState('list')
@@ -34,11 +43,6 @@ export default function CameraPanel({ camera, cameras, onSelect, onClose }) {
     })
   }
 
-  function handleSelect(cam) {
-    setTab('live')
-    onSelect(cam)
-  }
-
   function saveNote() {
     const updated = { ...notes, [camera.id]: draft }
     setNotes(updated)
@@ -53,8 +57,30 @@ export default function CameraPanel({ camera, cameras, onSelect, onClose }) {
     })
   }
 
-  const favCameras = camerasData.cameras.filter(c => favorites.has(c.id))
-  const isFav      = camera && favorites.has(camera.id)
+  const favCameras   = camerasData.cameras.filter(c => favorites.has(c.id))
+  const isFav        = camera && favorites.has(camera.id)
+  const cameFromRef  = useRef(null)
+
+  function goNearest() {
+    if (!camera) return
+    let nearest = null, minDist = Infinity
+    for (const cam of camerasData.cameras) {
+      if (cam.id === camera.id)        continue  // skip current
+      if (cam.id === cameFromRef.current) continue  // skip where we just came from
+      const d = haversineKm(camera.lat, camera.lng, cam.lat, cam.lng)
+      if (d < minDist) { minDist = d; nearest = cam }
+    }
+    if (nearest) {
+      cameFromRef.current = camera.id
+      onSelect(nearest)
+    }
+  }
+
+  function handleSelect(cam) {
+    cameFromRef.current = null  // reset trail when manually picking a camera
+    setTab('live')
+    onSelect(cam)
+  }
 
   return (
     <div className="panel">
@@ -77,7 +103,12 @@ export default function CameraPanel({ camera, cameras, onSelect, onClose }) {
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
               </svg>
             </button>
-            <button className="panel-btn" onClick={copyLink} title="Copy shareable link">
+            <button className="panel-btn" onClick={goNearest} title="Go to nearest camera">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+            </svg>
+          </button>
+          <button className="panel-btn" onClick={copyLink} title="Copy shareable link">
               {copied
                 ? <span className="copied-text">✓</span>
                 : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>

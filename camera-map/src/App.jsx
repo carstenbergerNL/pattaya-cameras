@@ -44,6 +44,7 @@ const ICONS = {
   S: buildIcon(true),
 }
 
+
 // Child component — calls useMap() inside MapContainer
 function FlyToCamera({ camera }) {
   const map = useMap()
@@ -251,6 +252,7 @@ export default function App() {
             setGridSlots(prev => { const s = [...prev]; s[i] = null; return s })
             setSelectedCell(i)
           }}
+          onLoadLayout={(cols, slots) => { setGridCols(cols); setGridSlots(slots); setSelectedCell(null) }}
           onClose={() => { setGridOpen(false); setSelectedCell(null) }}
         />
       )}

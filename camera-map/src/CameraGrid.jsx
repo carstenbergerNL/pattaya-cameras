@@ -1,16 +1,54 @@
+import { useState } from 'react'
 import CameraStream from './CameraStream'
 
+const LAYOUTS_KEY = 'pattaya-grid-layouts'
 const SIZES = [
   { label: '2×2', cols: 2 },
   { label: '3×3', cols: 3 },
 ]
 
-export default function CameraGrid({ slots, cols, selectedCell, onCellSelect, onCols, onRemove, onClose }) {
+function loadLayouts() {
+  try { return JSON.parse(localStorage.getItem(LAYOUTS_KEY)) || [] }
+  catch { return [] }
+}
+
+export default function CameraGrid({ slots, cols, selectedCell, onCellSelect, onCols, onRemove, onClose, onLoadLayout }) {
   const total = cols * cols
+  const [layouts,      setLayouts]      = useState(loadLayouts)
+  const [showLayouts,  setShowLayouts]  = useState(false)
+  const [showSave,     setShowSave]     = useState(false)
+  const [saveName,     setSaveName]     = useState('')
+
+  const filledCount = slots.filter(Boolean).length
 
   function handleCellClick(i) {
-    // toggle selection: clicking the same cell deselects
     onCellSelect(selectedCell === i ? null : i)
+  }
+
+  function saveLayout() {
+    if (!saveName.trim()) return
+    const layout = {
+      id:    Date.now().toString(),
+      name:  saveName.trim(),
+      cols,
+      slots,
+    }
+    const updated = [...layouts, layout]
+    setLayouts(updated)
+    localStorage.setItem(LAYOUTS_KEY, JSON.stringify(updated))
+    setSaveName('')
+    setShowSave(false)
+  }
+
+  function deleteLayout(id) {
+    const updated = layouts.filter(l => l.id !== id)
+    setLayouts(updated)
+    localStorage.setItem(LAYOUTS_KEY, JSON.stringify(updated))
+  }
+
+  function restoreLayout(layout) {
+    onLoadLayout(layout.cols, layout.slots)
+    setShowLayouts(false)
   }
 
   return (
@@ -30,15 +68,53 @@ export default function CameraGrid({ slots, cols, selectedCell, onCellSelect, on
           ))}
         </div>
 
-        {selectedCell !== null ? (
-          <span className="grid-pick-hint">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
-            </svg>
-            Cell {selectedCell + 1} selected — click a marker on the map
-          </span>
+        {showSave ? (
+          <div className="grid-save-row">
+            <input
+              className="grid-save-input"
+              value={saveName}
+              onChange={e => setSaveName(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter')  saveLayout()
+                if (e.key === 'Escape') { setShowSave(false); setSaveName('') }
+              }}
+              placeholder="Layout name…"
+              autoFocus
+            />
+            <button className="chip chip-active" onClick={saveLayout} disabled={!saveName.trim()}>Save</button>
+            <button className="chip" onClick={() => { setShowSave(false); setSaveName('') }}>Cancel</button>
+          </div>
         ) : (
-          <span className="grid-pick-hint grid-pick-hint-muted">Click a cell to select it</span>
+          <button
+            className="chip"
+            onClick={() => { setShowSave(true); setShowLayouts(false) }}
+            disabled={filledCount === 0}
+            title={filledCount === 0 ? 'Add cameras first' : 'Save current layout'}
+          >
+            Save layout
+          </button>
+        )}
+
+        {layouts.length > 0 && (
+          <button
+            className={`chip ${showLayouts ? 'chip-active' : ''}`}
+            onClick={() => { setShowLayouts(v => !v); setShowSave(false); setSaveName('') }}
+          >
+            Layouts <span className="tab-badge">{layouts.length}</span>
+          </button>
+        )}
+
+        {!showSave && (
+          selectedCell !== null ? (
+            <span className="grid-pick-hint">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+              </svg>
+              Cell {selectedCell + 1} selected — click a marker on the map
+            </span>
+          ) : (
+            <span className="grid-pick-hint grid-pick-hint-muted">Click a cell to select it</span>
+          )
         )}
 
         <button className="grid-close-btn" onClick={onClose}>
@@ -48,6 +124,27 @@ export default function CameraGrid({ slots, cols, selectedCell, onCellSelect, on
           Close grid
         </button>
       </div>
+
+      {showLayouts && (
+        <div className="grid-layouts-panel">
+          {layouts.map(layout => (
+            <div key={layout.id} className="grid-layout-row">
+              <div className="grid-layout-info">
+                <span className="grid-layout-name">{layout.name}</span>
+                <span className="grid-layout-meta">
+                  {layout.cols}×{layout.cols} · {layout.slots.filter(Boolean).length} cameras
+                </span>
+              </div>
+              <button className="chip chip-sm" onClick={() => restoreLayout(layout)}>Restore</button>
+              <button className="grid-layout-del" onClick={() => deleteLayout(layout.id)} title="Delete layout">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div
         className="grid-cells"
@@ -72,7 +169,7 @@ export default function CameraGrid({ slots, cols, selectedCell, onCellSelect, on
                     <button
                       className="grid-remove"
                       onClick={e => { e.stopPropagation(); onRemove(i) }}
-                      title="Remove — cell will become selectable again"
+                      title="Remove"
                     >✕</button>
                   </div>
                   <CameraStream camera={cam} />
