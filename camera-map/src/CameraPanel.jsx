@@ -16,10 +16,13 @@ export default function CameraPanel({ camera, cameras, onSelect, onClose }) {
   const [draft,     setDraft]     = useState('')
   const [favorites, setFavorites] = useState(loadFavorites)
 
-  const activeTab = camera ? tab : (tab === 'live' || tab === 'edit') ? 'list' : tab
+  const activeTab = camera ? tab : (tab === 'live') ? 'list' : tab
 
   useEffect(() => {
-    if (camera) setDraft(notes[camera.id] ?? '')
+    if (camera) {
+      setTab('live')
+      setDraft(notes[camera.id] ?? '')
+    }
   }, [camera?.id])
 
   function toggleFavorite(id) {
@@ -55,22 +58,15 @@ export default function CameraPanel({ camera, cameras, onSelect, onClose }) {
 
   return (
     <div className="panel">
-      {/* Tab bar */}
-      <div className="panel-tabs">
-        <button className={`panel-tab ${activeTab === 'list' ? 'active' : ''}`} onClick={() => setTab('list')}>
-          Cameras
-        </button>
-        <button className={`panel-tab ${activeTab === 'favorites' ? 'active' : ''}`} onClick={() => setTab('favorites')}>
-          Favorites{favCameras.length > 0 && <span className="tab-badge">{favCameras.length}</span>}
-        </button>
-        <button className={`panel-tab ${activeTab === 'live' ? 'active' : ''}`} onClick={() => camera && setTab('live')} disabled={!camera}>
-          Live
-        </button>
-        <button className={`panel-tab ${activeTab === 'edit' ? 'active' : ''}`} onClick={() => camera && setTab('edit')} disabled={!camera}>
-          Notes
-        </button>
-
-        {(activeTab === 'live' || activeTab === 'edit') && camera && (
+      {/* Live view: minimal header, no tabs */}
+      {activeTab === 'live' && camera ? (
+        <div className="panel-live-bar">
+          <button className="panel-btn" onClick={() => setTab('list')} title="Back to list">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+          </button>
+          <span className="panel-name panel-live-title">{camera.name}</span>
           <div className="panel-tab-actions">
             <button
               className={`panel-btn star-btn ${isFav ? 'star-btn-active' : ''}`}
@@ -89,8 +85,18 @@ export default function CameraPanel({ camera, cameras, onSelect, onClose }) {
             </button>
             <button className="panel-close" onClick={onClose} aria-label="Close">✕</button>
           </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        /* List/Favorites: just those two tabs */
+        <div className="panel-tabs">
+          <button className={`panel-tab ${activeTab === 'list' ? 'active' : ''}`} onClick={() => setTab('list')}>
+            Cameras
+          </button>
+          <button className={`panel-tab ${activeTab === 'favorites' ? 'active' : ''}`} onClick={() => setTab('favorites')}>
+            Favorites{favCameras.length > 0 && <span className="tab-badge">{favCameras.length}</span>}
+          </button>
+        </div>
+      )}
 
       {/* Cameras list */}
       {activeTab === 'list' && (
@@ -116,9 +122,6 @@ export default function CameraPanel({ camera, cameras, onSelect, onClose }) {
           <div className="panel-header">
             <div className="panel-title">
               <span className="panel-name">{camera.name}</span>
-              <span className={`panel-status ${camera.monitorState === 'online' ? 'online' : 'offline'}`}>
-                {camera.monitorState === 'online' ? 'Online' : 'Offline'}
-              </span>
             </div>
             <a
               className="panel-btn"

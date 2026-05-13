@@ -25,9 +25,15 @@ export default function CameraStream({ camera }) {
   }, [camera.id])
 
   useEffect(() => {
-    const onChange = () => setIsFullscreen(!!document.fullscreenElement)
-    document.addEventListener('fullscreenchange', onChange)
-    return () => document.removeEventListener('fullscreenchange', onChange)
+    const onChange = () => setIsFullscreen(
+      !!document.fullscreenElement || !!document.webkitFullscreenElement
+    )
+    document.addEventListener('fullscreenchange',       onChange)
+    document.addEventListener('webkitfullscreenchange', onChange)
+    return () => {
+      document.removeEventListener('fullscreenchange',       onChange)
+      document.removeEventListener('webkitfullscreenchange', onChange)
+    }
   }, [])
 
   // Stall watchdog — resets on every timeupdate; fires reconnect if silent for STALL_TIMEOUT
@@ -135,8 +141,17 @@ export default function CameraStream({ camera }) {
   }, [attempt])
 
   function toggleFullscreen() {
-    if (!document.fullscreenElement) wrapRef.current?.requestFullscreen()
-    else document.exitFullscreen()
+    const isFs = document.fullscreenElement || document.webkitFullscreenElement
+    if (isFs) {
+      ;(document.exitFullscreen || document.webkitExitFullscreen).call(document)
+      return
+    }
+    const video = videoRef.current
+    const wrap  = wrapRef.current
+    // iOS Safari only supports fullscreen on <video> directly
+    if (video?.webkitEnterFullscreen) { video.webkitEnterFullscreen(); return }
+    if (wrap?.requestFullscreen)        wrap.requestFullscreen()
+    else if (wrap?.webkitRequestFullscreen) wrap.webkitRequestFullscreen()
   }
 
   function takeSnapshot() {

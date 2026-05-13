@@ -10,7 +10,7 @@ export default function CameraList({ cameras, onSelect, favorites, onToggleFavor
           return (
             <div key={cam.id} className="cam-list-item">
               <button className="cam-list-item-main" onClick={() => onSelect(cam)}>
-                <span className={`cam-list-dot ${cam.monitorState === 'online' ? 'on' : 'off'}`} />
+                <span className="cam-list-dot on" />
                 <span className="cam-list-name">{cam.name}</span>
                 <span className="cam-list-loc">{cam.location_int}</span>
               </button>

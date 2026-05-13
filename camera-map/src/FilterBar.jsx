@@ -76,7 +76,7 @@ export default function FilterBar({ search, onSearch, status, onStatus, type, on
           Heat
         </button>
         <button
-          className={`chip chip-icon ${gridOpen ? 'chip-active' : ''}`}
+          className={`chip chip-icon chip-grid-btn ${gridOpen ? 'chip-active' : ''}`}
           onClick={onGrid}
           title={gridOpen ? 'Close grid view' : 'Open multi-camera grid'}
         >

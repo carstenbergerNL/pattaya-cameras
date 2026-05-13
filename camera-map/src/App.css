@@ -24,13 +24,19 @@ html, body, #root { height: 100%; width: 100%; }
   cursor: pointer;
 }
 .cam-icon:hover .cam-dot { transform: scale(2.2); }
-.cam-dot.on  { background: #22c55e; }
+.cam-dot.on  { background: #fff; border: 3px solid #a855f7; }
 .cam-dot.off { background: #ef4444; opacity: 0.45; }
+@keyframes cam-pulse {
+  0%   { box-shadow: 0 0 0 0   rgba(249, 115, 22, 0.7); }
+  70%  { box-shadow: 0 0 0 10px rgba(249, 115, 22, 0);   }
+  100% { box-shadow: 0 0 0 0   rgba(249, 115, 22, 0);   }
+}
 .cam-dot.sel {
   width: 14px;
   height: 14px;
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+  background: #f97316 !important;
+  border: 2.5px solid #fff !important;
+  animation: cam-pulse 1.5s ease-out infinite;
 }
 
 /* ── Cluster icons ── */
@@ -51,12 +57,17 @@ html, body, #root { height: 100%; width: 100%; }
 .marker-cluster-medium div { background: rgba(234, 179, 8,  0.55) !important; }
 .marker-cluster-large  div { background: rgba(239, 68,  68, 0.55) !important; }
 
-/* ── Filter toggle button ── */
-.filter-toggle {
+/* ── Top-right map control buttons ── */
+.map-controls {
   position: absolute;
   top: 12px;
   right: 12px;
   z-index: 1200;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.map-ctrl-btn {
   background: rgba(15, 23, 42, 0.88);
   backdrop-filter: blur(8px);
   border: 1px solid #334155;
@@ -68,12 +79,13 @@ html, body, #root { height: 100%; width: 100%; }
   align-items: center;
   transition: background 0.15s, color 0.15s;
 }
-.filter-toggle:hover { background: #1e293b; color: #f1f5f9; }
+.map-ctrl-btn:hover  { background: #1e293b; color: #f1f5f9; }
+.map-ctrl-active     { background: #334155 !important; color: #f1f5f9 !important; border-color: #475569; }
 
 /* ── Filter bar (top-right float) ── */
 .filter-bar {
   position: absolute;
-  top: 54px;
+  top: 52px;
   right: 12px;
   z-index: 1100;
   display: flex;
@@ -291,6 +303,24 @@ html, body, #root { height: 100%; width: 100%; }
 }
 
 /* ── Panel tabs ── */
+/* ── Live header bar (replaces tabs when camera is open) ── */
+.panel-live-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid #334155;
+  flex-shrink: 0;
+}
+.panel-live-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Panel tabs ── */
 .panel-tabs {
   display: flex;
   align-items: center;
@@ -354,7 +384,7 @@ html, body, #root { height: 100%; width: 100%; }
   border-radius: 50%;
   flex-shrink: 0;
 }
-.cam-list-dot.on  { background: #22c55e; }
+.cam-list-dot.on  { background: #fff; border: 3px solid #a855f7; }
 .cam-list-dot.off { background: #ef4444; }
 .cam-list-name { font-size: 0.8rem; font-weight: 500; flex-shrink: 0; }
 .cam-list-loc  { font-size: 0.75rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -562,26 +592,142 @@ html, body, #root { height: 100%; width: 100%; }
 }
 .grid-empty-selected { color: #3b82f6; }
 
-/* ── Responsive: panel slides up from bottom on mobile ── */
+
+/* ── Marker popup (replaces tooltip for interactive content) ── */
+.cam-popup .leaflet-popup-content-wrapper {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+  padding: 0;
+}
+.cam-popup .leaflet-popup-content { margin: 10px 12px; }
+.cam-popup .leaflet-popup-tip-container { display: none; }
+
+/* ── Marker tooltip ── */
+.tt          { line-height: 1.55; min-width: 160px; }
+.tt-name     { font-weight: 600; margin-bottom: 2px; color: #0f172a; }
+.tt-loc      { font-size: 0.88em; }
+.tt-meta     { font-size: 0.8em; color: #64748b; }
+.tt-sv-btn {
+  margin-top: 7px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #6d28d9;
+  border: none;
+  border-radius: 5px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.78em;
+  padding: 4px 9px;
+  width: 100%;
+  justify-content: center;
+  transition: background 0.15s;
+}
+.tt-sv-btn:hover { background: #7c3aed; }
+
+/* ── Street View modal ── */
+.sv-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sv-modal {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  width: min(860px, 95vw);
+  height: min(520px, 90vh);
+  overflow: hidden;
+}
+.sv-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid #334155;
+  font-size: 0.85rem;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.sv-close {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.sv-close:hover { background: #334155; color: #f1f5f9; }
+.sv-frame { flex: 1; border: none; width: 100%; }
+
+/* ══════════════════════════════════════════════════════
+   Responsive
+══════════════════════════════════════════════════════ */
+
+/* Touch devices: always show stream controls + bigger tap targets */
+@media (pointer: coarse) {
+  .stream-controls    { opacity: 1; }
+  .ctrl-btn           { padding: 9px 13px; }
+  .panel-tab          { padding: 12px 12px 10px; }
+  .star-btn           { padding: 10px 12px; }
+  .map-ctrl-btn       { padding: 10px 12px; }
+  .cam-list-item-main { padding: 12px 8px 12px 14px; }
+  .cam-dot            { width: 14px; height: 14px; }
+  .cam-dot.sel        { width: 18px; height: 18px; }
+}
+
+/* Tablet (641–1024 px) */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .panel        { width: 380px; }
+  .grid-overlay { width: 80vw; }
+}
+
+/* Mobile (≤ 640 px) */
 @media (max-width: 640px) {
+  /* Panel as bottom sheet */
   .panel {
     top: auto;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 0; right: 0; bottom: 0;
     width: 100%;
-    height: 60%;
+    height: 65vh;
     border-right: none;
-    border-top: 1px solid #334155;
+    border-top: 2px solid #334155;
+    border-radius: 16px 16px 0 0;
   }
-  .filter-toggle {
-    top: 8px;
-    right: 8px;
+
+  /* Drag handle knob */
+  .panel::before {
+    content: '';
+    display: block;
+    width: 40px; height: 4px;
+    background: #475569;
+    border-radius: 2px;
+    margin: 10px auto 2px;
+    flex-shrink: 0;
   }
+
+  .panel-name      { white-space: normal; }
+  .stream-controls { opacity: 1; }
+
+  /* Controls */
+  .map-controls { top: 8px; right: 8px; }
   .filter-bar {
-    top: 50px;
-    right: 8px;
-    left: 8px;
+    top: 52px; right: 8px; left: 8px;
     min-width: unset;
+    max-height: 50vh;
+    overflow-y: auto;
   }
+
+  /* Grid: full screen, button hidden */
+  .grid-overlay   { width: 100%; border-right: none; border-radius: 0; }
+  .grid-pick-hint { display: none; }
+  .chip-grid-btn  { display: none; }
 }
